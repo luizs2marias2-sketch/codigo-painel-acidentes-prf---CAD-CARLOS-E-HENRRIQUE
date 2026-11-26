@@ -1,0 +1,38 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Dashboard VDE 2025{% endblock %}</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Plotly.js CDN – necessário para renderizar os divs gerados pelo Plotly -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body { @apply bg-gray-50 text-gray-800 font-sans; }
+        .card { @apply bg-white rounded-lg shadow-md p-6 flex flex-col justify-center items-center; }
+        .kpi-value { @apply text-3xl font-bold text-indigo-600; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white py-4 shadow-md">
+        <div class="container mx-auto px-4">
+            <h1 class="text-center text-xl md:text-2xl font-semibold">
+                {% block header %}Painel de Análise de Segurança Pública - Brasil (VDE 2025){% endblock %}
+            </h1>
+        </div>
+    </header>
+
+    <main class="flex-1 container mx-auto px-4 py-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-gray-200 text-gray-600 py-3 mt-8">
+        <div class="container mx-auto text-center">
+            &copy; {{ now "Y" }} - Dados VDE 2025 – Ministério da Segurança Pública
+        </div>
+    </footer>
+</body>
+</html>

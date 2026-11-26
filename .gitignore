@@ -1,0 +1,19 @@
+# Ambiente virtual (cada pessoa cria o seu com: python3 -m venv venv)
+venv/
+.venv/
+
+# Arquivos gerados pelo Python
+__pycache__/
+*.pyc
+
+# Banco de dados local do Django
+db.sqlite3
+
+# Cache da planilha (gerado automaticamente)
+data/*.pkl
+
+# Marcas que o Windows cria ao baixar arquivos
+*:Zone.Identifier
+
+# Site estático: fica em outro repositório (GitHub Pages)
+docs/

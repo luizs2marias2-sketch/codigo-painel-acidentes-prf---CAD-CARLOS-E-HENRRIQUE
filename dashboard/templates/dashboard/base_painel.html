@@ -1,0 +1,126 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block titulo %}Acidentes nas Rodovias Federais{% endblock %}</title>
+
+    <!-- Tailwind CSS via CDN (com o plugin de formulários, para os filtros) -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script>
+        // Cores do painel: mesmas da paleta usada nos gráficos (views.py)
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        plano: "#f9f9f7", superficie: "#fcfcfb",
+                        tinta1: "#0b0b0b", tinta2: "#52514e", tinta3: "#898781",
+                        grade: "#e1e0d9", serie1: "#2a78d6",
+                    },
+                    fontFamily: { sans: ['system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'] },
+                },
+            },
+        };
+    </script>
+
+    <!-- Plotly.js: desenha os gráficos gerados pelo Python -->
+    <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+
+    <style>
+        .num { font-variant-numeric: tabular-nums; }
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] .seta { transform: rotate(90deg); }
+    </style>
+</head>
+<body class="min-h-screen bg-plano text-tinta1 font-sans antialiased">
+
+    <!-- ============ CABEÇALHO: brasão, título e autoria ============ -->
+    <header class="bg-gradient-to-r from-[#0d366b] via-[#184f95] to-[#2a78d6] text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <img src="{% static 'dashboard/img/brasao_pmpb.png' %}" alt="Brasão da Polícia Militar da Paraíba"
+                 class="h-20 w-auto shrink-0 drop-shadow-md self-start sm:self-center">
+            <div class="flex-1">
+                <p class="text-xs font-medium uppercase tracking-wider text-[#cde2fb]">Trabalho acadêmico · Painel de segurança viária</p>
+                <h1 class="mt-0.5 text-2xl sm:text-3xl font-semibold tracking-tight">Acidentes nas rodovias federais</h1>
+                <p class="mt-1 text-sm text-[#cde2fb]">
+                    Brasil{% if periodo %} · {{ periodo }}{% endif %} · Fonte: Polícia Rodoviária Federal (datatran2026)
+                </p>
+            </div>
+            <div class="rounded-lg bg-white/10 ring-1 ring-white/20 px-4 py-2 text-sm sm:text-right">
+                <p class="text-xs text-[#cde2fb]">Elaborado por</p>
+                <p class="font-semibold">{{ autores }}</p>
+            </div>
+        </div>
+
+        <!-- Abas das páginas (os filtros acompanham a troca de página) -->
+        <!-- Com 7 abas, a barra rola para o lado em telas pequenas -->
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto whitespace-nowrap" aria-label="Páginas do painel">
+            {% with qs=request.GET.urlencode %}
+            {% for slug, titulo, endereco in abas %}
+            <a href="{{ endereco }}{% if qs %}?{{ qs }}{% endif %}"
+               class="shrink-0 rounded-t-lg px-4 py-2.5 text-sm font-semibold {% if pagina == slug %}bg-plano text-tinta1{% else %}text-white/85 hover:bg-white/10{% endif %}"
+               {% if pagina == slug %}aria-current="page"{% endif %}>{{ titulo }}</a>
+            {% endfor %}
+            {% endwith %}
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- ============ FILTROS (uma linha só, acima de tudo) ============ -->
+        <form method="get" action="" class="flex flex-col md:flex-row md:items-end gap-3">
+            <label class="flex-1 text-xs font-medium text-tinta2">
+                Estado
+                <select name="uf" class="mt-1 block w-full rounded-lg border-grade bg-superficie text-sm text-tinta1 focus:border-serie1 focus:ring-serie1">
+                    <option value="">Todos os estados</option>
+                    {% for sigla, nome in ufs %}
+                        <option value="{{ sigla }}" {% if sigla == uf %}selected{% endif %}>{{ sigla }} · {{ nome }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="flex-1 text-xs font-medium text-tinta2">
+                Classificação do acidente
+                <select name="classificacao" class="mt-1 block w-full rounded-lg border-grade bg-superficie text-sm text-tinta1 focus:border-serie1 focus:ring-serie1">
+                    <option value="">Todas</option>
+                    {% for c in classificacoes %}
+                        <option value="{{ c }}" {% if c == classificacao %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="flex-1 text-xs font-medium text-tinta2">
+                Mês
+                <select name="mes" class="mt-1 block w-full rounded-lg border-grade bg-superficie text-sm text-tinta1 focus:border-serie1 focus:ring-serie1">
+                    <option value="">Todos os meses</option>
+                    {% for valor, nome in meses %}
+                        <option value="{{ valor }}" {% if valor == mes %}selected{% endif %}>{{ nome }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="flex gap-2">
+                <button type="submit" class="rounded-lg bg-serie1 hover:bg-[#256abf] px-5 py-2 text-sm font-semibold text-white">Aplicar</button>
+                {% if filtro_ativo %}
+                    <a href="{{ request.path }}" class="rounded-lg border border-grade bg-superficie hover:bg-plano px-4 py-2 text-sm font-medium text-tinta2">Limpar</a>
+                {% endif %}
+            </div>
+        </form>
+
+        {% if error %}
+            <div class="rounded-xl bg-superficie ring-1 ring-black/10 p-5">
+                <p class="font-semibold text-tinta1">Não foi possível mostrar os dados.</p>
+                <p class="mt-1 text-sm text-tinta2">{{ error }}</p>
+            </div>
+        {% else %}
+            {% block conteudo %}{% endblock %}
+        {% endif %}
+    </main>
+
+    <footer class="border-t border-grade">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-tinta3 flex flex-col sm:flex-row sm:justify-between gap-1">
+            <span>Trabalho acadêmico elaborado por {{ autores }} · Dados: Polícia Rodoviária Federal (datatran2026)</span>
+            <span>Variações comparam o último mês com o anterior</span>
+        </div>
+    </footer>
+</body>
+</html>

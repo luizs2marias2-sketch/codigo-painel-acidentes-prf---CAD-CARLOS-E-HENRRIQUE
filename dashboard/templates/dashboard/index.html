@@ -1,0 +1,214 @@
+{% extends "dashboard/base_painel.html" %}
+{# Página 1 - Visão geral. Cabeçalho, abas e filtros vêm de base_painel.html #}
+
+{% block titulo %}Visão geral · Acidentes nas Rodovias Federais{% endblock %}
+
+{% block conteudo %}
+        <!-- ============ NÚMERO PRINCIPAL ============ -->
+        <section class="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#eef5fe] to-superficie ring-1 ring-[#9ec5f4] p-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+            <span class="absolute inset-x-0 top-0 h-1 bg-serie1" aria-hidden="true"></span>
+            <div>
+                <p class="text-sm font-medium text-tinta2">{{ destaque.titulo }}</p>
+                <p class="mt-1 text-5xl sm:text-6xl font-semibold tracking-tight text-tinta1">{{ destaque.valor }}</p>
+                <p class="mt-2 text-sm text-tinta3">{{ destaque.legenda }}</p>
+                {% with v=destaque.variacao %}
+                    {% if v %}
+                        <p class="mt-3 text-sm">
+                            <span class="font-semibold" style="color: {{ v.cor }}">{{ v.icone }} {{ v.texto }}</span>
+                            <span class="text-tinta3">· {{ v.periodo }}</span>
+                            <span class="sr-only">({{ v.sentido }})</span>
+                        </p>
+                    {% endif %}
+                {% endwith %}
+            </div>
+            {% with s=destaque.spark %}
+                {% if s %}
+                    <div class="sm:text-right">
+                        <svg class="w-full sm:w-[260px] h-auto" viewBox="0 0 {{ s.largura }} {{ s.altura }}" role="img" aria-label="Tendência mensal de acidentes">
+                            <polyline points="{{ s.pontos }}" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+                            <circle cx="{{ s.cx }}" cy="{{ s.cy }}" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2" />
+                        </svg>
+                        <p class="mt-1 text-xs text-tinta3">Acidentes por mês · o ponto marca o último mês</p>
+                    </div>
+                {% endif %}
+            {% endwith %}
+        </section>
+
+        <!-- ============ CARTÕES DE KPI ============ -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {% for c in cartoes %}
+            <article class="relative overflow-hidden rounded-xl bg-superficie ring-1 ring-black/10 p-5 pt-6 flex flex-col">
+                <!-- Faixa na cor do indicador (azul = acidentes, laranja = mortes, verde-água = feridos) -->
+                <span class="absolute inset-x-0 top-0 h-1" style="background: {{ c.cor }}" aria-hidden="true"></span>
+                <p class="text-sm font-medium text-tinta2 flex items-center gap-2">
+                    <span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {{ c.cor }}" aria-hidden="true"></span>
+                    {{ c.titulo }}
+                </p>
+                <p class="mt-1 text-3xl font-semibold tracking-tight text-tinta1">{{ c.valor }}</p>
+                <p class="mt-1 text-xs text-tinta3">{{ c.legenda }}</p>
+                <div class="mt-auto pt-4 flex items-end justify-between gap-2">
+                    {% with v=c.variacao %}
+                        {% if v %}
+                            <p class="text-xs leading-tight">
+                                <span class="font-semibold" style="color: {{ v.cor }}">{{ v.icone }} {{ v.texto }}</span><br>
+                                <span class="text-tinta3">{{ v.periodo }}</span>
+                                <span class="sr-only">({{ v.sentido }})</span>
+                            </p>
+                        {% else %}
+                            <span></span>
+                        {% endif %}
+                    {% endwith %}
+                    {% with s=c.spark %}
+                        {% if s %}
+                            <svg width="{{ s.largura }}" height="{{ s.altura }}" viewBox="0 0 {{ s.largura }} {{ s.altura }}" class="shrink-0 max-w-[55%] h-auto" aria-hidden="true">
+                                <polyline points="{{ s.pontos }}" fill="none" stroke="{{ c.cor }}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+                                <circle cx="{{ s.cx }}" cy="{{ s.cy }}" r="3.5" fill="{{ c.cor }}" stroke="#fcfcfb" stroke-width="2" />
+                            </svg>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+
+        <!-- ============ EVOLUÇÃO MENSAL ============ -->
+        <section class="rounded-xl bg-superficie ring-1 ring-black/10 p-5">
+            <h2 class="text-base font-semibold text-tinta1">Evolução mês a mês</h2>
+            <p class="mt-0.5 text-sm text-tinta3">Cada painel tem a sua própria escala · pontos maiores marcam o máximo e o mínimo</p>
+            <div class="mt-3 w-full">{{ grafico_mensal|safe }}</div>
+            <details class="mt-3 group">
+                <summary class="cursor-pointer text-sm font-medium text-serie1 inline-flex items-center gap-1">
+                    <span class="seta inline-block transition-transform">›</span> Ver dados em tabela
+                </summary>
+                <div class="mt-2 overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead class="text-left text-tinta2 border-b border-grade">
+                            <tr><th class="py-2 pr-4 font-medium">Mês</th><th class="py-2 pr-4 font-medium text-right">Acidentes</th><th class="py-2 pr-4 font-medium text-right">Mortos</th><th class="py-2 font-medium text-right">Feridos</th></tr>
+                        </thead>
+                        <tbody class="num text-tinta1">
+                            {% for m, a, mo, f in tabela_mensal %}
+                                <tr class="border-b border-grade/60"><td class="py-1.5 pr-4">{{ m }}</td><td class="py-1.5 pr-4 text-right">{{ a }}</td><td class="py-1.5 pr-4 text-right">{{ mo }}</td><td class="py-1.5 text-right">{{ f }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </section>
+
+        <!-- ============ RANKINGS ============ -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <article class="rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0">
+                <h2 class="text-base font-semibold text-tinta1">Principais causas</h2>
+                <p class="mt-0.5 text-sm text-tinta3">As 10 causas com mais acidentes</p>
+                <div class="mt-3 w-full">{{ grafico_causas|safe }}</div>
+                <details class="mt-3">
+                    <summary class="cursor-pointer text-sm font-medium text-serie1 inline-flex items-center gap-1">
+                        <span class="seta inline-block transition-transform">›</span> Ver dados em tabela
+                    </summary>
+                    <table class="mt-2 min-w-full text-sm">
+                        <tbody class="text-tinta1">
+                            {% for nome, valor in tabela_causas %}
+                                <tr class="border-b border-grade/60"><td class="py-1.5 pr-4">{{ nome }}</td><td class="py-1.5 text-right num">{{ valor }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+            </article>
+
+            <article class="rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0">
+                <h2 class="text-base font-semibold text-tinta1">Municípios com mais acidentes</h2>
+                <p class="mt-0.5 text-sm text-tinta3">Os 10 municípios com mais ocorrências</p>
+                <div class="mt-3 w-full">{{ grafico_municipios|safe }}</div>
+                <details class="mt-3">
+                    <summary class="cursor-pointer text-sm font-medium text-serie1 inline-flex items-center gap-1">
+                        <span class="seta inline-block transition-transform">›</span> Ver dados em tabela
+                    </summary>
+                    <table class="mt-2 min-w-full text-sm">
+                        <tbody class="text-tinta1">
+                            {% for nome, valor in tabela_municipios %}
+                                <tr class="border-b border-grade/60"><td class="py-1.5 pr-4">{{ nome }}</td><td class="py-1.5 text-right num">{{ valor }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+            </article>
+        </section>
+
+        <!-- ============ MAPA + LISTA DE ESTADOS ============ -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <article class="lg:col-span-2 rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0">
+                <h2 class="text-base font-semibold text-tinta1">Acidentes por estado</h2>
+                <p class="mt-0.5 text-sm text-tinta3">Quanto mais escuro, mais acidentes · passe o mouse para ver o valor</p>
+                <div class="mt-3 w-full">{{ grafico_mapa|safe }}</div>
+            </article>
+
+            <!-- Lista ordenada: os mesmos dados do mapa, em texto -->
+            <article class="rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0 flex flex-col">
+                <h2 class="text-base font-semibold text-tinta1">Ranking dos estados</h2>
+                <p class="mt-0.5 text-sm text-tinta3">Acidentes registrados</p>
+                <ol class="mt-3 space-y-2.5 overflow-y-auto pr-1 lg:max-h-[440px]">
+                    {% for linha in tabela_uf %}
+                        <li>
+                            <div class="flex items-baseline justify-between text-sm">
+                                <span class="text-tinta1"><span class="text-tinta3 num">{{ forloop.counter }}.</span> {{ linha.estado }} <span class="text-tinta3">({{ linha.uf }})</span>
+                                    {% if linha.marca == "maior" %}<span class="ml-1 rounded-full bg-[#cde2fb] px-2 py-0.5 text-[11px] font-semibold text-[#0d366b]">▲ maior</span>{% endif %}
+                                    {% if linha.marca == "menor" %}<span class="ml-1 rounded-full bg-[#f0efec] px-2 py-0.5 text-[11px] font-semibold text-tinta2">▼ menor</span>{% endif %}
+                                </span>
+                                <span class="num text-tinta1">{{ linha.valor }}</span>
+                            </div>
+                            <div class="mt-1 h-1.5 rounded-full bg-[#cde2fb]">
+                                <div class="h-1.5 rounded-full bg-serie1" style="width: {{ linha.pct }}%"></div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </article>
+        </section>
+
+        <!-- ============ MAPA DAS RODOVIAS + RANKING DAS BRs ============ -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <article class="lg:col-span-2 rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0">
+                <h2 class="text-base font-semibold text-tinta1">Onde os acidentes aconteceram</h2>
+                <p class="mt-0.5 text-sm text-tinta3">
+                    Cada ponto é um acidente, na sua localização · os pontos desenham as rodovias federais ·
+                    use a roda do mouse para aproximar
+                </p>
+                <div class="mt-3 w-full overflow-hidden rounded-lg">{{ grafico_rodovias|safe }}</div>
+            </article>
+
+            <!-- Ranking das BRs: os dados do mapa em texto -->
+            <article class="rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0 flex flex-col">
+                <h2 class="text-base font-semibold text-tinta1">Rodovias com mais acidentes</h2>
+                <p class="mt-0.5 text-sm text-tinta3">As 10 BRs com mais ocorrências</p>
+                <ol class="mt-3 space-y-3">
+                    {% for linha in tabela_br %}
+                        <li>
+                            <div class="flex items-baseline justify-between text-sm">
+                                <span class="text-tinta1">
+                                    <span class="text-tinta3 num">{{ forloop.counter }}.</span>
+                                    <span class="font-semibold">{{ linha.br }}</span>
+                                    {% if forloop.first %}<span class="ml-1 rounded-full bg-[#cde2fb] px-2 py-0.5 text-[11px] font-semibold text-[#0d366b]">▲ maior</span>{% endif %}
+                                </span>
+                                <span class="num text-tinta1">{{ linha.valor }}</span>
+                            </div>
+                            <div class="mt-1 h-1.5 rounded-full bg-[#cde2fb]">
+                                <div class="h-1.5 rounded-full bg-serie1" style="width: {{ linha.pct }}%"></div>
+                            </div>
+                            <p class="mt-0.5 text-xs text-tinta3">{{ linha.mortos }} mortos</p>
+                        </li>
+                    {% endfor %}
+                </ol>
+                <!-- Legenda das cores do mapa (também aparece dentro do mapa) -->
+                <div class="mt-auto pt-4 border-t border-grade">
+                    <p class="text-xs font-medium text-tinta2">Cor do ponto = gravidade</p>
+                    <ul class="mt-2 space-y-1">
+                        {% for nome, cor in cores_gravidade %}
+                            <li class="flex items-center gap-2 text-xs text-tinta1">
+                                <span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {{ cor }}"></span>{{ nome }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </article>
+        </section>
+{% endblock %}

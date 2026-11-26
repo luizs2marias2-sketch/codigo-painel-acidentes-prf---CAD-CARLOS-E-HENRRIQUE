@@ -1,0 +1,79 @@
+{% extends "dashboard/base_painel.html" %}
+{# Páginas 3 a 7. A view entrega uma "ficha": cartões + blocos (gráfico e/ou tabela). #}
+
+{% block titulo %}{{ titulo_pagina }} · Acidentes nas Rodovias Federais{% endblock %}
+
+{% block conteudo %}
+        {% if aviso %}
+            <p class="rounded-lg bg-[#eef5fe] ring-1 ring-[#9ec5f4] px-4 py-3 text-sm text-[#0d366b]">{{ aviso }}</p>
+        {% endif %}
+
+        <!-- ============ CARTÕES ============ -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {% for c in cartoes %}
+            <article class="relative overflow-hidden rounded-xl bg-superficie ring-1 ring-black/10 p-5 pt-6">
+                <span class="absolute inset-x-0 top-0 h-1" style="background: {{ c.cor }}" aria-hidden="true"></span>
+                <p class="text-sm font-medium text-tinta2 flex items-center gap-2">
+                    <span class="inline-block h-2.5 w-2.5 rounded-full" style="background: {{ c.cor }}" aria-hidden="true"></span>
+                    {{ c.titulo }}
+                </p>
+                <p class="mt-1 text-3xl font-semibold tracking-tight text-tinta1 break-words">{{ c.valor }}</p>
+                <p class="mt-1 text-xs text-tinta3">{{ c.legenda }}</p>
+            </article>
+            {% endfor %}
+        </section>
+
+        <!-- ============ BLOCOS (gráfico e/ou tabela) ============ -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {% for b in blocos %}
+            <article class="rounded-xl bg-superficie ring-1 ring-black/10 p-5 min-w-0 {% if b.largura == 'inteira' %}lg:col-span-2{% endif %}">
+                <h2 class="text-base font-semibold text-tinta1">{{ b.titulo }}</h2>
+                <p class="mt-0.5 text-sm text-tinta3">{{ b.subtitulo }}</p>
+
+                {% if b.segmentos %}
+                    <!-- Barra segmentada: cada parte proporcional ao total -->
+                    <div class="mt-4 flex h-7 w-full gap-0.5" role="img" aria-label="{{ b.titulo }}">
+                        {% for s in b.segmentos %}
+                            <div class="h-7 rounded flex items-center px-2 overflow-hidden" title="{{ s.nome }}: {{ s.valor }} ({{ s.pct }})"
+                                 style="width: {{ s.largura }}%; background: {{ s.cor }}; color: {{ s.cor_texto }}">
+                                {% if s.rotulo %}<span class="text-xs font-semibold whitespace-nowrap">{{ s.pct }}</span>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+                        {% for s in b.segmentos %}
+                            <li class="flex items-center gap-2 text-sm text-tinta1">
+                                <span class="inline-block h-3 w-3 rounded-sm" style="background: {{ s.cor }}"></span>
+                                {{ s.nome }} <span class="text-tinta3 num">{{ s.valor }} · {{ s.pct }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% elif b.html %}
+                    <div class="mt-3 w-full">{{ b.html|safe }}</div>
+                {% endif %}
+
+                {% if b.tabela %}
+                    {% if b.grafico %}
+                    <details class="mt-3">
+                        <summary class="cursor-pointer text-sm font-medium text-serie1 inline-flex items-center gap-1">
+                            <span class="seta inline-block transition-transform">›</span> Ver dados em tabela
+                        </summary>
+                    {% endif %}
+                        <div class="mt-2 overflow-x-auto {% if not b.grafico %}max-h-[480px] overflow-y-auto{% endif %}">
+                            <table class="min-w-full text-sm">
+                                <thead class="text-left text-tinta2 border-b border-grade sticky top-0 bg-superficie">
+                                    <tr>{% for h in b.tabela.cabecalho %}<th class="py-2 pr-4 font-medium {% if not forloop.first %}text-right{% endif %}">{{ h }}</th>{% endfor %}</tr>
+                                </thead>
+                                <tbody class="num text-tinta1">
+                                    {% for linha in b.tabela.linhas %}
+                                        <tr class="border-b border-grade/60">{% for v in linha %}<td class="py-1.5 pr-4 {% if not forloop.first %}text-right{% endif %}">{{ v }}</td>{% endfor %}</tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% if b.grafico %}</details>{% endif %}
+                {% endif %}
+            </article>
+            {% endfor %}
+        </section>
+{% endblock %}
